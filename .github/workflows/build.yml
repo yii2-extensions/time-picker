@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   phpunit:
-    uses: yii2-framework/actions/.github/workflows/phpunit.yml@e3e99bd1c54fb350911bf446690e6146acf7660d # v2.0.6
+    uses: yii2-framework/actions/.github/workflows/phpunit.yml@e9c55bac434f8541fcd15d64d67578d16114e5a5 # v2.0.7
     with:
       composer-command: require yiisoft/yii2:22.0.x-dev
       hook: npm ci --ignore-scripts
@@ -28,7 +28,7 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   phpunit-compatibility:
-    uses: yii2-framework/actions/.github/workflows/phpunit.yml@e3e99bd1c54fb350911bf446690e6146acf7660d # v2.0.6
+    uses: yii2-framework/actions/.github/workflows/phpunit.yml@e9c55bac434f8541fcd15d64d67578d16114e5a5 # v2.0.7
     with:
       composer-command: require yiisoft/yii2:2.0.55
       concurrency-group: phpunit-compatibility-${{ github.workflow }}-${{ github.ref }}
