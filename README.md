@@ -30,9 +30,7 @@
     <em>Standalone and model-bound inputs, configurable display formats, and canonical form submission</em>
 </p>
 
-Select a time with the mouse or keyboard arrow keys. This extension grew out of Kartik Visweswaran's Krajee widget,
-which wrapped [rendom's TimePicker plugin](https://github.com/rendom/bootstrap-3-timepicker), forked from
-[jdewit's TimePicker](https://github.com/jdewit/bootstrap-timepicker).
+Select a time with the mouse or keyboard arrow keys.
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/time-picker-dark.png">
@@ -151,12 +149,6 @@ and the [changelog](CHANGELOG.md). Check the guides against the installed revisi
 [![Built with Codex](https://img.shields.io/badge/Built%20with-Codex-10A37F.svg?style=for-the-badge&logo=openaigym&logoColor=white)](https://openai.com/codex)
 [![Reviewed by CodeRabbit](https://img.shields.io/badge/Reviewed%20by-CodeRabbit-FF570A.svg?style=for-the-badge&logo=coderabbit&logoColor=white)](https://www.coderabbit.ai)
 
-## Special thanks
-
-Originally developed by Kartik Visweswaran as [Krajee TimePicker](https://github.com/kartik-v/yii2-widget-timepicker).
-Stefano Mtangoo adapted the extension for Yii2 Extensions. The upstream copyright and BSD-3-Clause terms remain in
-[LICENSE.md](LICENSE.md).
-
 ## Our social networks
 
 [![Follow on X](https://img.shields.io/badge/-Follow%20on%20X-1DA1F2.svg?style=for-the-badge&logo=x&logoColor=white&labelColor=000000)](https://x.com/Terabytesoftw)
@@ -164,8 +156,13 @@ Stefano Mtangoo adapted the extension for Yii2 Extensions. The upstream copyrigh
 [![Join our Subreddit](https://img.shields.io/badge/-Join%20our%20Subreddit-FF4500.svg?style=for-the-badge&logo=reddit&logoColor=white&labelColor=000000)](https://www.reddit.com/r/Yii2/)
 [![Join on Telegram](https://img.shields.io/badge/-Join%20on%20Telegram-26A5E4.svg?style=for-the-badge&logo=telegram&logoColor=white&labelColor=000000)](https://t.me/yii_framework_in_english)
 
+## Credits
+
+Inspired by [`kartik-v/yii2-widget-timepicker`](https://github.com/kartik-v/yii2-widget-timepicker) by Kartik
+Visweswaran.
+
 ## License
 
-[![License](https://img.shields.io/badge/License-BSD--3--Clause-brightgreen.svg?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=555555)](LICENSE.md)
+[![License](https://img.shields.io/badge/License-BSD--3--Clause-brightgreen.svg?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=555555)](LICENSE)
 
 The bundled Bootstrap Timepicker JavaScript and CSS also carry Joris de Wit's [MIT notice](src/assets/LICENSE).

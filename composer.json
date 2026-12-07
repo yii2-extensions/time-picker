@@ -76,48 +76,22 @@
     "scripts": {
         "actionlint": "actionlint",
         "check-dependencies": "composer-require-checker check --config-file=composer-require-checker.json composer.json",
-        "codespell": "codespell --config .github/linters/.codespellrc",
         "ecs-check": "ecs check",
-        "editorconfig-checker": "editorconfig-checker -config .github/linters/.editorconfig-checker.json",
-        "gitleaks": "gitleaks git --config .github/linters/.gitleaks.toml --redact",
-        "markdownlint": "markdownlint-cli2 --config .github/linters/.markdown-lint.yml '**/*.md'",
         "mutation": [
             "Composer\\Config::disableProcessTimeout",
             "@php vendor/bin/infection --with-uncovered"
         ],
-        "prettier": "prettier --check --config .prettierrc.json --ignore-path .prettierignore '**/*.md' '**/*.{yml,yaml}'",
-        "quality": [
-            "@actionlint",
-            "@codespell",
-            "@editorconfig-checker",
-            "@markdownlint",
-            "@prettier",
-            "@yamllint"
-        ],
-        "security": [
-            "@zizmor",
-            "@gitleaks"
-        ],
         "static": "phpstan analyse --no-progress",
         "tests": "phpunit",
-        "yamllint": "yamllint -c .github/linters/.yamllint.yml .github",
         "zizmor": "zizmor --persona=pedantic .github"
     },
     "scripts-descriptions": {
         "actionlint": "Lints GitHub Actions workflows with actionlint.",
         "check-dependencies": "Verifies that used symbols are declared as Composer dependencies.",
-        "codespell": "Checks spelling with codespell.",
         "ecs-check": "Checks coding standards with ECS without modifying files.",
-        "editorconfig-checker": "Checks files against the EditorConfig rules.",
-        "gitleaks": "Scans Git history for secrets with Gitleaks.",
-        "markdownlint": "Lints Markdown files with markdownlint-cli2.",
         "mutation": "Runs mutation testing with Infection.",
-        "prettier": "Checks Markdown and YAML formatting with Prettier.",
-        "quality": "Runs all repository quality checks.",
-        "security": "Runs the workflow security and secret scanning checks.",
         "static": "Runs static analysis with PHPStan.",
         "tests": "Runs PHPUnit.",
-        "yamllint": "Lints YAML files with yamllint.",
         "zizmor": "Audits GitHub Actions workflows with zizmor."
     },
     "repositories": [

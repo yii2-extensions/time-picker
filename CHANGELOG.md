@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 2.0.1 Under development
 
 - docs: link the published guides and API reference and move demo screenshots under `docs/images/`.
+- ci: use shared quality, security, assets, and Playwright workflows and remove redundant local lint configuration and scripts.
 
 ## 2.0.0 November 21, 2026
 

@@ -1,6 +1,11 @@
 ---
 name: yii2-time-picker
-description: Configure the native Yii2 TimePicker widget, Bootstrap version, icons, input markup and plugin events.
+description: >-
+  Configure, review or troubleshoot the yii2-extensions/time-picker TimePicker widget in a Yii2 application:
+  Bootstrap 3/4/5 version and wrapper markup, icons and addon buttons, the submitted HH:mm:ss value, plugin options
+  and events, and PJAX or DynamicForm reinitialization. Use when code references
+  yii2\extensions\timepicker\TimePicker, or when a time field's arrows, icons or popup render or submit
+  incorrectly. Not for other date or time widgets.
 license: BSD-3-Clause
 ---
 
