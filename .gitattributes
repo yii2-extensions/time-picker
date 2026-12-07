@@ -41,10 +41,7 @@
 /.gitattributes                 export-ignore
 /.github                        export-ignore
 /.gitignore                     export-ignore
-/.nvmrc                         export-ignore
 /.phpunit.cache                 export-ignore
-/.prettierignore                export-ignore
-/.prettierrc.json               export-ignore
 /.stryker-tmp                   export-ignore
 /.styleci.yml                   export-ignore
 /.vscode                        export-ignore
