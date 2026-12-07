@@ -18,10 +18,17 @@ trap cleanup EXIT
 printf 'Consumer logs and dependency lock: %s\n' "$directory"
 composer -d "$root" archive --format=zip --dir="$directory" --file=time-picker
 unzip -q "$directory/time-picker.zip" -d "$directory/package"
-test -f "$directory/package/LICENSE.md"
-test -f "$directory/package/src/assets/LICENSE"
+for license in LICENSE src/assets/LICENSE; do
+    if [[ ! -f "$directory/package/$license" ]]; then
+        printf 'Missing license in Composer archive: %s\n' "$license" >&2
+        exit 1
+    fi
+done
 for dev in internal tests vendor node_modules scripts package.json package-lock.json; do
-    test ! -e "$directory/package/$dev"
+    if [[ -e "$directory/package/$dev" ]]; then
+        printf 'Unexpected development file in Composer archive: %s\n' "$dev" >&2
+        exit 1
+    fi
 done
 
 cd "$directory"
