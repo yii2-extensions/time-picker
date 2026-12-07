@@ -158,7 +158,8 @@ and the [changelog](CHANGELOG.md). Check the guides against the installed revisi
 
 ## Credits
 
-Inspired by [`kartik-v/yii2-widget-timepicker`](https://github.com/kartik-v/yii2-widget-timepicker) by Kartik Visweswaran.
+Inspired by [`kartik-v/yii2-widget-timepicker`](https://github.com/kartik-v/yii2-widget-timepicker) by Kartik
+Visweswaran.
 
 ## License
 
