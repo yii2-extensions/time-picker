@@ -5,8 +5,8 @@ Use `name` and `value` for a standalone input, or `model` and `attribute` for an
 - `options` sets input HTML attributes. `disabled` and `readonly` set those attributes when the input options leave them
   unspecified.
 - `pluginOptions` configures the bundled plugin, including `showSeconds`, `showMeridian`, `minuteStep`, `secondStep`,
-  `defaultTime`, `template`, `upArrowStyle` and `downArrowStyle`. Pass `false` to render a plain text input with its
-  original name.
+  `defaultTime`, `minTime`, `maxTime`, `template`, `upArrowStyle` and `downArrowStyle`. Pass `false` to render a plain
+  text input with its original name.
 - `pluginEvents` maps jQuery event names to JavaScript handlers. The same configuration is available to cloned inputs
   through the `data-krajee-timepicker` option reference.
 - `containerOptions` contains wrapper attributes. `size` sets a Bootstrap size such as `sm` or `lg`.
@@ -26,4 +26,28 @@ to open the popup and Escape to close it.
 The asset manager can replace the bundle's CSS and JS. Set its `bsDependencyEnabled` to `false` if the application
 registers its own Bootstrap styles.
 
-- [Time value and events](data-contract.md)
+## Time limits
+
+Set either or both inclusive limits in `pluginOptions`. For example, to accept appointments from 08:00 through 18:00 on
+the same day, configure the ActiveForm field directly.
+
+```php
+use yii2\extensions\timepicker\TimePicker;
+
+echo $form->field($model, 'start_time')->widget(TimePicker::class, [
+    'pluginOptions' => [
+        'showMeridian' => false,
+        'minTime' => '08:00',
+        'maxTime' => '18:00',
+    ],
+]);
+```
+
+At `18:00`, increasing the hour or minute leaves the picker at `18:00` and the submitted value at `18:00:00`. No
+`changeTime.timepicker` handler is needed. Omit `minTime` or `maxTime` (or set it to `null`) to leave that end of the
+day unrestricted. With both omitted, the picker still wraps across midnight.
+
+Validate the submitted `HH:mm:ss` format and the inclusive range in the Yii model as well. A client can submit a request
+directly without running the picker.
+
+See [time limits and events](data-contract.md#time-limits) for accepted formats and how the picker handles edits.

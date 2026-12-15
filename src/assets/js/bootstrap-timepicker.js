@@ -116,6 +116,18 @@
         return hour * 3600 + minute * 60 + second;
     }
 
+    function timeRange(minTime = null, maxTime = null) {
+        if (minTime === null && maxTime === null) {
+            return null;
+        }
+        var min = minTime === null ? 0 : parseTime(minTime, 0);
+        var max = maxTime === null ? secondsPerDay - 1 : parseTime(maxTime, 0);
+        if (typeof min !== 'number' || typeof max !== 'number' || min > max) {
+            throw new RangeError('minTime and maxTime must be valid times with minTime <= maxTime.');
+        }
+        return { min: min, max: max };
+    }
+
     function canonicalValue(value) {
         if (typeof value !== 'number') {
             return value;
@@ -134,6 +146,7 @@
     }
 
     var Timepicker = function (element, options) {
+        this.range = timeRange(options.minTime, options.maxTime);
         this.$element = $(element);
         this.element = element;
         this.defaultTime = options.defaultTime;
@@ -283,7 +296,7 @@
 
             var self = this;
             this.$element.on('input' + this.namespace, function () {
-                self.writeSubmission(self.readValue());
+                self.writeSubmission(self.clamp(self.readValue()));
             });
             this.captureChange = function (event) {
                 if (event !== self.changeEvent) {
@@ -334,6 +347,11 @@
         },
         readValue: function () {
             return parseTime(this.element.value, this.hiddenSecond());
+        },
+        clamp: function (value) {
+            return this.range && typeof value === 'number'
+                ? Math.max(this.range.min, Math.min(this.range.max, value))
+                : value;
         },
         hiddenSecond: function () {
             return !this.showSeconds && typeof this.value === 'number' ? this.value % 60 : 0;
@@ -508,7 +526,9 @@
             if (!Number.isInteger(seconds)) {
                 return;
             }
-            this.commit(((this.editedSeconds() + seconds) % secondsPerDay + secondsPerDay) % secondsPerDay);
+            var next = this.editedSeconds() + seconds;
+            // Only an unrestricted picker can roll over to the previous or next day.
+            this.commit(this.range ? next : (next % secondsPerDay + secondsPerDay) % secondsPerDay);
         },
         editedSeconds: function () {
             var value = this.readEditedValue();
@@ -601,7 +621,7 @@
             this.$element.trigger({ type: 'show.timepicker', time: this.timeDetails() });
         },
         toggleMeridian: function () {
-            this.step(12 * 3600);
+            this.commit((this.editedSeconds() + 12 * 3600) % secondsPerDay);
         },
         timeDetails: function () {
             return {
@@ -614,6 +634,7 @@
             };
         },
         commit: function (value, silent, nativeChange) {
+            value = this.clamp(value);
             var changed = this.value !== value;
             this.value = value;
 
@@ -760,6 +781,8 @@
     $.fn.timepicker.defaults = {
         defaultTime: false,
         disableFocus: false,
+        minTime: null,
+        maxTime: null,
         minuteStep: 15,
         modalBackdrop: false,
         secondStep: 15,

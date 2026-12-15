@@ -18,14 +18,87 @@ async function verifyDropdownPosition(page) {
   }
 }
 
-async function submitAppointment(page) {
+async function openAppointment(page, url) {
+  const response = await page.goto(url);
+  assert.equal(response.status(), 200);
+  await page.waitForFunction(
+    () =>
+      jQuery("#dynamicmodel-start").data("timepicker") &&
+      jQuery("#appointment").data("yiiActiveForm"),
+  );
+}
+
+async function submitAppointment(
+  page,
+  submit = () => page.getByRole("button", { name: "Save" }).click(),
+) {
   const [response] = await Promise.all([
     page.waitForResponse((item) => item.request().method() === "POST"),
     page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()),
-    page.getByRole("button", { name: "Save" }).click(),
+    submit(),
   ]);
   await page.waitForLoadState();
   return response.json();
+}
+
+async function verifyTimeLimits(page) {
+  const start = page.locator("#dynamicmodel-start");
+  const minute = page.getByRole("textbox", { name: "Minute" });
+  await start.fill("08:01");
+  await start.press("F4");
+  await minute.press("ArrowDown");
+  await page.getByRole("button", { name: "Decrease hour" }).click();
+  assert.equal(await start.inputValue(), "08:00 AM");
+  assert.deepEqual(
+    await start.evaluate((field) =>
+      new FormData(field.form).getAll("DynamicModel[start]"),
+    ),
+    ["08:00:00"],
+  );
+  await minute.press("Escape");
+
+  await start.fill("17:59");
+  await start.press("F4");
+  await page.getByRole("button", { name: "Increase minute" }).click();
+  await page.getByRole("button", { name: "Increase hour" }).click();
+  await minute.press("ArrowUp");
+  assert.equal(await minute.inputValue(), "00");
+  assert.equal(await start.inputValue(), "06:00 PM");
+  await minute.press("Escape");
+  assert.deepEqual(await submitAppointment(page), {
+    start: "18:00:00",
+    valid: true,
+  });
+}
+
+async function verifyFocusedSubmission(page) {
+  const start = page.locator("#dynamicmodel-start");
+  await start.fill("18:01");
+  const posted = await submitAppointment(page, async () => {
+    const result = await start.evaluate((field) => {
+      const events = [];
+      jQuery(field).on("changeTime.timepicker change", (event) => {
+        events.push([
+          event.type,
+          document.activeElement === field,
+          field.value,
+          event.type === "changeTime"
+            ? event.time.canonicalValue
+            : new FormData(field.form).get("DynamicModel[start]"),
+        ]);
+      });
+      field.form.requestSubmit();
+      return { events, callbacks: window.timeChanges };
+    });
+    assert.deepEqual(result, {
+      events: [
+        ["changeTime", true, "06:00 PM", "18:00:00"],
+        ["change", true, "06:00 PM", "18:00:00"],
+      ],
+      callbacks: ["initial"],
+    });
+  });
+  assert.deepEqual(posted, { start: "18:00:00", valid: true });
 }
 
 async function verifyPjaxHistory(page, initialReference, refreshedReference) {
@@ -101,24 +174,20 @@ async function verify(browser, origin, debug) {
     );
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const response = await page.goto(`${origin}/?debug=${debug}`);
-    assert.equal(response.status(), 200);
-    await page.waitForFunction(() =>
-      jQuery("#dynamicmodel-start").data("timepicker"),
-    );
-    await page.waitForFunction(() =>
-      jQuery("#appointment").data("yiiActiveForm"),
-    );
+    const url = `${origin}/?debug=${debug}`;
+    await openAppointment(page, url);
     const jqueryVersion = await page.evaluate(() => jQuery.fn.jquery);
     assert.equal(
       await page.locator("#dynamicmodel-start").inputValue(),
       "01:45 PM",
     );
-    assert.equal(
-      await page
-        .locator("#appointment")
-        .evaluate((form) => new FormData(form).get("DynamicModel[start]")),
-      "13:45:30",
+    assert.equal(await page.locator("#fallback").inputValue(), "06:00 PM");
+    assert.deepEqual(
+      await page.locator("#appointment").evaluate((form) => {
+        const data = new FormData(form);
+        return [data.get("DynamicModel[start]"), data.get("fallback")];
+      }),
+      ["13:45:30", "18:00:00"],
     );
     const published = await page
       .locator('script[src*="bootstrap-timepicker"]')
@@ -181,10 +250,18 @@ async function verify(browser, origin, debug) {
       valid: true,
     });
 
-    await page.goto(`${origin}/?debug=${debug}`);
-    await page.waitForFunction(() =>
-      jQuery("#dynamicmodel-start").data("timepicker"),
-    );
+    await openAppointment(page, url);
+    await verifyTimeLimits(page);
+    await openAppointment(page, url);
+    await verifyFocusedSubmission(page);
+    for (const start of ["07:59:59", "18:00:01"]) {
+      const response = await page.request.post(url, {
+        form: { "DynamicModel[start]": start },
+      });
+      assert.deepEqual(await response.json(), { start, valid: false });
+    }
+
+    await openAppointment(page, url);
     await page.locator("#dynamicmodel-start").fill("25:00");
     assert.deepEqual(await submitAppointment(page), {
       start: "25:00",
@@ -192,7 +269,7 @@ async function verify(browser, origin, debug) {
     });
     assert.deepEqual(errors, []);
     process.stdout.write(
-      `Consumer ${origin}, ${browser.browserType().name()}, debug=${debug}, jQuery ${jqueryVersion}: publication, PJAX and history, popup placement and editing, ActiveForm and POST passed\n`,
+      `Consumer ${origin}, ${browser.browserType().name()}, debug=${debug}, jQuery ${jqueryVersion}: publication, PJAX and history, popup placement and editing, time limits, ActiveForm and POST passed\n`,
     );
   } finally {
     await page.close();

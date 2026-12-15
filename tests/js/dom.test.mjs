@@ -227,6 +227,198 @@ test("steps through the day and keeps the display snapshot consistent", async (t
   assert.equal(submit(), "00:00:11");
 });
 
+test("limits steps to exact endpoints and publishes only effective changes", async (t) => {
+  const { $, field, input, key, submit } = await setup(t);
+  input.value = "17:59:30";
+  const changes = [];
+  field.on("changeTime.timepicker change", (event) =>
+    changes.push([
+      event.type,
+      field.val(),
+      submit(),
+      event.time?.canonicalValue,
+    ]),
+  );
+  field.timepicker({
+    minTime: "08:00",
+    maxTime: "18:00",
+    showMeridian: false,
+    minuteStep: 7,
+  });
+  assert.equal(submit(), "17:59:30");
+  key("ArrowRight");
+  key("ArrowRight");
+  key("ArrowUp");
+  assert.equal(input.selectionStart, 3);
+  assert.equal($("[data-unit=hour]").val(), "18");
+  assert.equal($("[data-unit=minute]").val(), "00");
+  key("ArrowUp");
+  key("ArrowLeft");
+  key("ArrowUp");
+  field.timepicker("incrementSecond");
+  assert.equal(submit(), "18:00:00");
+  assert.deepEqual(changes, [
+    ["changeTime", "18:00", "18:00:00", "18:00:00"],
+    ["change", "18:00", "18:00:00", undefined],
+  ]);
+
+  field.timepicker("setTime", "08:01").timepicker("showWidget");
+  changes.length = 0;
+  $("[data-action=decrementMinute]").trigger("click");
+  $("[data-action=decrementHour]").trigger("click");
+  key("ArrowDown", {}, $("[data-unit=minute]")[0]);
+  field.timepicker("decrementSecond");
+  assert.equal(submit(), "08:00:00");
+  assert.deepEqual(changes, [
+    ["changeTime", "08:00", "08:00:00", "08:00:00"],
+    ["change", "08:00", "08:00:00", undefined],
+  ]);
+});
+
+test("keeps pending text editable and bounds the canonical value before submission", async (t) => {
+  const { $, field, input, form, submit, notify } = await setup(t);
+  field.timepicker({ minTime: "8:00 AM", maxTime: "6:00 PM" });
+  input.value = "18:00";
+  notify("input");
+  assert.equal(input.value, "18:00");
+  assert.equal(submit(), "18:00:00");
+  notify("change");
+  assert.equal(input.value, "06:00 PM");
+  input.value = "7:55 am";
+  notify("blur");
+  assert.equal(input.value, "08:00 AM");
+  assert.equal(submit(), "08:00:00");
+
+  field.timepicker("showWidget");
+  const hour = $("[data-unit=hour]")[0];
+  const meridian = $("[data-unit=meridian]")[0];
+  hour.value = "11";
+  meridian.value = "PM";
+  notify("input", hour);
+  notify("submit", form);
+  assert.equal(hour.value, "06");
+  assert.equal(submit(), "18:00:00");
+  field.timepicker("toggleMeridian");
+  assert.equal(submit(), "08:00:00");
+  field.timepicker("toggleMeridian");
+  assert.equal(submit(), "18:00:00");
+  field.timepicker("clear");
+  assert.equal(submit(), "");
+  input.value = "25:00";
+  notify("input");
+  notify("submit", form);
+  assert.equal(submit(), "25:00");
+  assert.equal(input.value, "25:00");
+});
+
+test("limits hidden seconds on the initial AM/PM value", async (t) => {
+  const { field, submit } = await setup(t);
+  field.val("18:00:45").timepicker({
+    maxTime: "18:00",
+    showMeridian: true,
+    showSeconds: false,
+  });
+  assert.equal(field.val(), "06:00 PM");
+  assert.equal(submit(), "18:00:00");
+});
+
+test("bounds initial values, defaults and setTime at second precision", async (t) => {
+  const { field, input, form, submit, window } = await setup(t);
+  const options = {
+    minTime: "08:05:01",
+    maxTime: "17:59:43",
+    showSeconds: true,
+  };
+  input.value = "06:00";
+  const changes = [];
+  field.on("changeTime.timepicker", ({ time }) =>
+    changes.push(time.canonicalValue),
+  );
+  field.timepicker(options);
+  assert.equal(submit(), "08:05:01");
+  assert.deepEqual(changes, []);
+  field.timepicker("setTime", new Date(2020, 0, 1, 22, 10));
+  assert.equal(field.val(), "05:59:43 PM");
+  field.timepicker("setTime", "07:59");
+  field.timepicker("incrementSecond");
+  assert.equal(submit(), "08:05:15");
+  form.reset();
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  assert.equal(submit(), "08:05:01");
+  assert.deepEqual(changes, ["17:59:43", "08:05:01", "08:05:15"]);
+  field.timepicker("destroy").val("").timepicker(options);
+  assert.equal(submit(), "");
+  field.timepicker("destroy").timepicker({ ...options, defaultTime: "22:00" });
+  assert.equal(submit(), "17:59:43");
+});
+
+test("limits the current default after rounding to the configured steps", async (t) => {
+  const { field, submit } = await setup(t);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  t.onTestFinished(() => vi.useRealTimers());
+  vi.setSystemTime(new Date(2026, 10, 18, 13, 47, 44));
+  field.val("").timepicker({
+    defaultTime: "current",
+    minTime: new Date(2020, 0, 1, 13, 45, 10),
+    minuteStep: 10,
+    template: false,
+  });
+  assert.equal(submit(), "13:45:10");
+  assert.equal(field.val(), "01:45 PM");
+});
+
+test("uses same-day bounds independently and keeps midnight rollover without limits", async (t) => {
+  const { field, submit } = await setup(t);
+  for (const [options, first, last] of [
+    [{ minTime: "08:00" }, "08:00:00", "23:59:59"],
+    [{ maxTime: "18:00" }, "00:00:00", "18:00:00"],
+    [{ minTime: "00:00", maxTime: "00:00" }, "00:00:00", "00:00:00"],
+    [{}, "23:00:00", "00:59:59"],
+  ]) {
+    field.val("00:00").timepicker(options).timepicker("decrementHour");
+    assert.equal(submit(), first);
+    field.timepicker("setTime", "23:59:59").timepicker("incrementHour");
+    assert.equal(submit(), last);
+    field.timepicker("destroy");
+  }
+});
+
+test("preserves rollover for constructor options without time limits", async (t) => {
+  const { $, input, submit } = await setup(t);
+  const options = { ...$.fn.timepicker.defaults };
+  delete options.minTime;
+  delete options.maxTime;
+  input.value = "23:45";
+  const picker = new $.fn.timepicker.Constructor(input, options);
+  t.onTestFinished(() => picker.destroy());
+  picker.incrementMinute();
+  assert.equal(submit(), "00:00:00");
+});
+
+test("rejects invalid or reversed limits before changing the field", async (t) => {
+  const { $, field, input, submit } = await setup(t);
+  for (const options of [
+    { minTime: "25:00" },
+    { maxTime: "17:60" },
+    { minTime: "" },
+    { maxTime: false },
+    { maxTime: new Date(NaN) },
+    { minTime: "18:00:01", maxTime: "18:00" },
+  ]) {
+    assert.throws(() => field.timepicker(options), {
+      name: "RangeError",
+      message: /minTime.*maxTime/,
+    });
+    assert.equal(field.data("timepicker"), undefined);
+    assert.equal(input.name, "start");
+    assert.equal(submit(), "13:45:30");
+    assert.equal(
+      $("[data-timepicker-popup], [data-timepicker-value]").length,
+      0,
+    );
+  }
+});
+
 test("reads editable popup controls and commits the final operation once", async (t) => {
   const { $, field, submit, notify } = await setup(t);
   field.timepicker({ showSeconds: true });
