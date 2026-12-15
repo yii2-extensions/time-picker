@@ -3,6 +3,44 @@ const { test } = require("node:test");
 const { mount, readTime, testBothBuilds } = require("./browser.cjs");
 
 testBothBuilds("Timepicker data contract", (openPage) => {
+  test("bounds focused edits and suppresses changes at the same limit", async (t) => {
+    const page = await openPage(t);
+    await mount(page, "18:00", {
+      minTime: "08:00",
+      maxTime: "18:00",
+      showMeridian: false,
+    });
+    const input = page.locator("#time");
+    await input.press("ArrowUp");
+    await input.press("ArrowRight");
+    await input.press("ArrowUp");
+    await input.fill("20:30");
+    assert.deepEqual(await readTime(page), {
+      visible: "20:30",
+      submitted: "18:00:00",
+    });
+    await input.blur();
+    assert.equal(await input.inputValue(), "18:00");
+    assert.deepEqual(await page.evaluate(() => window.changes), []);
+
+    await input.fill("07:59");
+    await input.blur();
+    await input.press("ArrowDown");
+    assert.deepEqual(await readTime(page), {
+      visible: "08:00",
+      submitted: "08:00:00",
+    });
+    assert.deepEqual(
+      await page.evaluate(() =>
+        window.changes.map(({ type, submitted }) => [type, submitted]),
+      ),
+      [
+        ["changeTime", "08:00:00"],
+        ["change", "08:00:00"],
+      ],
+    );
+  });
+
   test("ignores an invalid Date and commits focused text before submit listeners", async (t) => {
     const page = await openPage(t);
     await mount(page, "13:45:30");

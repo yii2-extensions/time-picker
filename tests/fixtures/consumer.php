@@ -31,12 +31,21 @@ $app = new Application([
     ],
 ]);
 $refreshed = isset($_GET['refresh']);
+$minTime = '08:00';
+$maxTime = '18:00';
 $model = new DynamicModel(['start' => $refreshed ? '09:10:20' : '13:45:30']);
 $model->addRule('start', 'required');
 $model->addRule('start', 'match', [
     'pattern' => '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/D',
     'enableClientValidation' => false,
 ]);
+foreach (['>=' => $minTime, '<=' => $maxTime] as $operator => $limit) {
+    $model->addRule('start', 'compare', [
+        'compareValue' => "{$limit}:00",
+        'operator' => $operator,
+        'enableClientValidation' => false,
+    ]);
+}
 
 if ($app->getRequest()->getIsPost()) {
     $model->load($app->getRequest()->getBodyParams());
@@ -71,7 +80,11 @@ $form = ActiveForm::begin([
 ]);
 echo $form->field($model, 'start')->widget(TimePicker::class, [
     'pjaxContainerId' => 'appointment-pjax',
-    'pluginOptions' => ['minuteStep' => $refreshed ? 11 : 7],
+    'pluginOptions' => [
+        'minTime' => $minTime,
+        'maxTime' => $maxTime,
+        'minuteStep' => $refreshed ? 11 : 7,
+    ],
     'pluginEvents' => [
         'changeTime.timepicker' => "function () { (window.timeChanges ??= []).push('$appointment'); }",
     ],
@@ -79,10 +92,11 @@ echo $form->field($model, 'start')->widget(TimePicker::class, [
 ]);
 echo TimePicker::widget([
     'name' => 'fallback',
-    'value' => '15:20:40',
+    'value' => '18:00:45',
     'addon' => false,
     'options' => ['id' => 'fallback'],
     'pjaxContainerId' => 'appointment-pjax',
+    'pluginOptions' => ['maxTime' => $maxTime],
 ]);
 echo Html::submitButton('Save');
 ActiveForm::end();
