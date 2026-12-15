@@ -60,43 +60,110 @@ Bootstrap asset adapter; on Yii 22, provide the Bootstrap CSS and npm jQuery ass
 [installation guide](https://github.com/yii2-extensions/time-picker/blob/main/docs/installation.md) and
 [upgrade notes](UPGRADE.md).
 
-### Basic usage
+### Correct a recording time by one second
 
-Render a standalone input:
+The studio clock was one second fast. In the recording log form, use `showSeconds` to let the engineer edit the seconds
+and `secondStep` to change them one second at a time.
 
 ```php
 use yii\helpers\Html;
 use yii2\extensions\timepicker\TimePicker;
 
-echo Html::label('Start time', 'start-time');
+echo Html::label('Starts at', 'start-time');
 echo TimePicker::widget(
     [
         'name' => 'start_time',
-        'value' => '11:24 AM',
+        'value' => '13:45:30',
         'options' => ['id' => 'start-time'],
         'pluginOptions' => [
             'showSeconds' => true,
+            'secondStep' => 1,
         ],
     ],
 );
 ```
 
-Or bind the widget to a model attribute inside an existing ActiveForm:
+The field shows `01:45:30 PM`. Click the down arrow under seconds once. The engineer sees `01:45:29 PM` and the form
+submits `start_time=13:45:29`.
+
+### Book a studio session from 08:00 through 18:00
+
+Studio A takes its first booking at `08:00`. The last session can **start** at `18:00`. Define both times once in the
+booking model. Yii's `time` validator checks the submitted `HH:mm:ss` format and both inclusive limits on the server.
 
 ```php
+namespace app\models;
+
+use yii\base\Model;
+
+final class Booking extends Model
+{
+    public const FIRST_START = '08:00:00';
+    public const LAST_START = '18:00:00';
+
+    public mixed $start_time = null;
+
+    public function rules(): array
+    {
+        return [
+            [
+                'start_time',
+                'required',
+            ],
+            [
+                'start_time',
+                'time',
+                'format' => 'php:H:i:s',
+                'strictDateFormat' => true,
+                'min' => self::FIRST_START,
+                'max' => self::LAST_START,
+            ],
+        ];
+    }
+}
+```
+
+> Version `2.0.0` ignores `minTime` and `maxTime`. The
+> [time limits](https://github.com/yii2-extensions/time-picker/blob/main/docs/configuration.md#time-limits) in this
+> example are available on `main`.
+
+Pass a `Booking` instance to the view as `$model`. Set `showMeridian` to `false` to match the studio's 24-hour schedule.
+Most sessions start on the hour or half hour, so use `minuteStep` to speed up selection. A producer can still type an
+exact time for a sound check.
+
+```php
+use app\models\Booking;
+use yii\helpers\Html;
+use yii\widgets\ActiveForm;
 use yii2\extensions\timepicker\TimePicker;
 
+$form = ActiveForm::begin();
 echo $form
     ->field($model, 'start_time')
     ->widget(
-        TimePicker::class, [
+        TimePicker::class,
+        [
             'pluginOptions' => [
                 'showMeridian' => false,
-                'defaultTime' => false,
+                'minuteStep' => 30,
+                'minTime' => Booking::FIRST_START,
+                'maxTime' => Booking::LAST_START,
             ],
-        ]
+        ],
     );
+echo Html::submitButton('Book session');
+ActiveForm::end();
 ```
+
+The arrows stop at both limits without a `changeTime.timepicker` handler. A direct request can bypass the picker, so
+load the POST data and call `$model->validate()` before saving.
+
+| Action                                            | `Booking[start_time]` | `$model->validate()` |
+| ------------------------------------------------- | --------------------- | -------------------- |
+| Type `09:10` for the sound check                  | `09:10:00`            | `true`               |
+| Increase the minutes twice from `17:30`           | `18:00:00`            | `true`               |
+| Type `18:01` and submit without leaving the field | `18:00:00`            | `true`               |
+| Post `18:01:00` directly to the server            | `18:01:00`            | `false`              |
 
 ## Documentation
 
